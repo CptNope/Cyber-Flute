@@ -1,871 +1,316 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Cyber Flute MIDI Controller Blueprint</title>
-
-<style>
-  :root {
-    --blueprint-bg: #061b33;
-    --blueprint-bg-2: #08294d;
-    --line: rgba(143, 214, 255, 0.75);
-    --line-soft: rgba(143, 214, 255, 0.28);
-    --text: #d8f4ff;
-    --hot: #7fffd4;
-    --warn: #ffd166;
-    --panel: rgba(2, 14, 28, 0.78);
-  }
-
-  * {
-    box-sizing: border-box;
-  }
-
-  html,
-  body {
-    margin: 0;
-    min-height: 100%;
-    background: #020b16;
-    color: var(--text);
-    font-family: Consolas, Monaco, monospace;
-  }
-
-  body {
-    overflow: hidden;
-  }
-
-  .app {
-    width: 100vw;
-    height: 100vh;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
-    gap: 8px;
-    padding: 8px;
-    background:
-      radial-gradient(circle at center, rgba(45, 160, 255, 0.15), transparent 55%),
-      #020b16;
-  }
-
-  .view {
-    position: relative;
-    overflow: hidden;
-    border: 1px solid var(--line);
-    background-color: var(--blueprint-bg);
-    background-image:
-      linear-gradient(var(--line-soft) 1px, transparent 1px),
-      linear-gradient(90deg, var(--line-soft) 1px, transparent 1px),
-      linear-gradient(rgba(143, 214, 255, 0.11) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(143, 214, 255, 0.11) 1px, transparent 1px);
-    background-size: 40px 40px, 40px 40px, 8px 8px, 8px 8px;
-    box-shadow: inset 0 0 40px rgba(92, 190, 255, 0.14);
-  }
-
-  .title {
-    position: absolute;
-    top: 10px;
-    left: 12px;
-    font-size: 14px;
-    letter-spacing: 1.5px;
-    color: var(--hot);
-    text-transform: uppercase;
-    z-index: 5;
-    pointer-events: none;
-  }
-
-  .subtitle {
-    position: absolute;
-    top: 32px;
-    left: 12px;
-    font-size: 11px;
-    color: rgba(216, 244, 255, 0.75);
-    z-index: 5;
-    pointer-events: none;
-  }
-
-  svg {
-    width: 100%;
-    height: 100%;
-    display: block;
-  }
-
-  .outline {
-    fill: none;
-    stroke: var(--line);
-    stroke-width: 2;
-  }
-
-  .soft {
-    stroke: var(--line-soft);
-    stroke-width: 1;
-    fill: none;
-  }
-
-  .component {
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-
-  .component:hover {
-    filter: drop-shadow(0 0 8px var(--hot));
-  }
-
-  .component-body {
-    fill: rgba(127, 255, 212, 0.16);
-    stroke: var(--hot);
-    stroke-width: 2;
-  }
-
-  .component-alt {
-    fill: rgba(255, 209, 102, 0.15);
-    stroke: var(--warn);
-    stroke-width: 2;
-  }
-
-  .label-line {
-    stroke: var(--hot);
-    stroke-width: 1.4;
-    stroke-dasharray: 4 4;
-  }
-
-  .label-text {
-    fill: var(--text);
-    font-size: 12px;
-  }
-
-  .dim-text {
-    fill: rgba(216, 244, 255, 0.7);
-    font-size: 10px;
-  }
-
-  .stats-panel {
-    position: absolute;
-    right: 12px;
-    top: 12px;
-    width: 260px;
-    max-width: min(260px, calc(100% - 24px));
-    min-height: 132px;
-    padding: 12px;
-    border: 1px solid var(--line);
-    background: var(--panel);
-    backdrop-filter: blur(4px);
-    z-index: 10;
-    box-shadow: 0 0 20px rgba(127, 255, 212, 0.08);
-    pointer-events: auto;
-  }
-
-  .stats-panel h2 {
-    margin: 0 0 8px;
-    font-size: 14px;
-    color: var(--hot);
-  }
-
-  .stats-panel p {
-    margin: 4px 0;
-    font-size: 11px;
-    line-height: 1.35;
-  }
-
-  .legend {
-    position: absolute;
-    left: 12px;
-    bottom: 10px;
-    font-size: 10px;
-    color: rgba(216, 244, 255, 0.75);
-    z-index: 5;
-  }
-
-  .badge {
-    display: inline-block;
-    border: 1px solid var(--line);
-    padding: 2px 5px;
-    margin-right: 5px;
-    color: var(--text);
-    background: rgba(0, 0, 0, 0.18);
-  }
-
-  #threeView {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    touch-action: none;
-  }
-
-  #threeView canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-
-  .corner-note {
-    position: absolute;
-    bottom: 10px;
-    right: 12px;
-    font-size: 10px;
-    color: rgba(216, 244, 255, 0.65);
-    z-index: 5;
-    pointer-events: none;
-  }
-
-  /* Tablet / small laptop */
-  @media (max-width: 1100px) {
-    body {
-      overflow: auto;
-    }
-
-    .app {
-      grid-template-columns: 1fr;
-      grid-template-rows: repeat(4, minmax(420px, 70vh));
-      height: auto;
-      min-height: 100vh;
-      overflow: visible;
-    }
-
-    .stats-panel {
-      top: auto;
-      bottom: 34px;
-      right: 12px;
-      width: min(320px, calc(100% - 24px));
-    }
-  }
-
-  /* Phone */
-  @media (max-width: 600px) {
-    .app {
-      padding: 6px;
-      gap: 6px;
-      grid-template-rows: repeat(3, 440px) 520px;
-    }
-
-    .title {
-      font-size: 12px;
-    }
-
-    .subtitle {
-      font-size: 9px;
-      max-width: 70%;
-    }
-
-    .label-text {
-      font-size: 10px;
-    }
-
-    .dim-text {
-      font-size: 8px;
-    }
-
-    .legend {
-      font-size: 8px;
-    }
-
-    .badge {
-      margin-bottom: 3px;
-    }
-
-    .stats-panel {
-      left: 8px;
-      right: 8px;
-      bottom: 34px;
-      width: auto;
-      min-height: auto;
-      padding: 9px;
-    }
-
-    .stats-panel h2 {
-      font-size: 12px;
-      margin-bottom: 5px;
-    }
-
-    .stats-panel p {
-      font-size: 9px;
-      margin: 3px 0;
-    }
-
-    .corner-note {
-      left: 10px;
-      right: auto;
-      font-size: 9px;
-    }
-  }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cyber Flute MIDI Controller Blueprint</title>
+  <link rel="stylesheet" href="styles.css" />
 </head>
-
 <body>
-<div class="app">
+  <main class="app">
+    <section class="view" id="topView">
+      <div class="title">Top View</div>
+      <div class="subtitle">Finger layout / capacitive touch pads / control rail</div>
 
-  <!-- TOP VIEW -->
-  <section class="view" id="topView">
-    <div class="title">Top View</div>
-    <div class="subtitle">Finger layout / capacitive touch pads / control rail</div>
+      <svg viewBox="0 0 800 430" preserveAspectRatio="xMidYMid meet">
+        <line x1="90" y1="215" x2="710" y2="215" class="outline" />
+        <path d="M100 190 C180 170, 640 170, 700 195 C715 202, 715 228, 700 235 C640 260, 180 260, 100 240 C75 232, 75 198, 100 190 Z" class="outline" />
 
-    <svg viewBox="0 0 800 430" preserveAspectRatio="xMidYMid meet">
-      <line x1="90" y1="215" x2="710" y2="215" class="outline" />
-      <path d="M100 190 C180 170, 640 170, 700 195 C715 202, 715 228, 700 235 C640 260, 180 260, 100 240 C75 232, 75 198, 100 190 Z" class="outline" />
+        <g class="component" data-id="mouthpiece">
+          <path d="M85 188 C52 197, 32 207, 20 215 C32 223, 52 233, 85 242" class="component-alt" />
+          <line x1="85" y1="188" x2="85" y2="242" class="soft" />
+        </g>
 
-      <g class="component" data-id="mouthpiece">
-        <path d="M85 188 C52 197, 32 207, 20 215 C32 223, 52 233, 85 242" class="component-alt" />
-        <line x1="85" y1="188" x2="85" y2="242" class="soft" />
-      </g>
+        <g class="component" data-id="breath">
+          <rect x="112" y="190" width="58" height="50" rx="8" class="component-body" />
+          <circle cx="141" cy="215" r="10" class="component-alt" />
+        </g>
 
-      <g class="component" data-id="breath">
-        <rect x="112" y="190" width="58" height="50" rx="8" class="component-body" />
-        <circle cx="141" cy="215" r="10" class="component-alt" />
-      </g>
+        <g class="component" data-id="keys">
+          <circle cx="240" cy="215" r="22" class="component-body" />
+          <circle cx="302" cy="215" r="22" class="component-body" />
+          <circle cx="364" cy="215" r="22" class="component-body" />
+          <circle cx="426" cy="215" r="22" class="component-body" />
+          <circle cx="488" cy="215" r="22" class="component-body" />
+          <circle cx="550" cy="215" r="22" class="component-body" />
+        </g>
 
-      <g class="component" data-id="keys">
-        <circle cx="240" cy="215" r="22" class="component-body" />
-        <circle cx="302" cy="215" r="22" class="component-body" />
-        <circle cx="364" cy="215" r="22" class="component-body" />
-        <circle cx="426" cy="215" r="22" class="component-body" />
-        <circle cx="488" cy="215" r="22" class="component-body" />
-        <circle cx="550" cy="215" r="22" class="component-body" />
-      </g>
+        <g class="component" data-id="thumb">
+          <rect x="375" y="275" width="110" height="26" rx="13" class="component-alt" />
+          <circle cx="405" cy="288" r="7" class="component-body" />
+          <circle cx="455" cy="288" r="7" class="component-body" />
+        </g>
 
-      <g class="component" data-id="thumb">
-        <rect x="375" y="275" width="110" height="26" rx="13" class="component-alt" />
-        <circle cx="405" cy="288" r="7" class="component-body" />
-        <circle cx="455" cy="288" r="7" class="component-body" />
-      </g>
+        <g class="component" data-id="imu">
+          <rect x="610" y="182" width="50" height="65" rx="6" class="component-body" />
+          <path d="M620 215 L650 195 L650 235 Z" class="soft" />
+        </g>
 
-      <g class="component" data-id="imu">
-        <rect x="610" y="182" width="50" height="65" rx="6" class="component-body" />
-        <path d="M620 215 L650 195 L650 235 Z" class="soft" />
-      </g>
+        <g class="component" data-id="mcu">
+          <rect x="175" y="158" width="95" height="34" rx="5" class="component-alt" />
+          <line x1="185" y1="166" x2="260" y2="166" class="soft" />
+          <line x1="185" y1="176" x2="250" y2="176" class="soft" />
+        </g>
 
-      <g class="component" data-id="mcu">
-        <rect x="175" y="158" width="95" height="34" rx="5" class="component-alt" />
-        <line x1="185" y1="166" x2="260" y2="166" class="soft" />
-        <line x1="185" y1="176" x2="250" y2="176" class="soft" />
-      </g>
+        <g class="component" data-id="usb">
+          <rect x="690" y="200" width="72" height="30" rx="4" class="component-alt" />
+          <line x1="762" y1="207" x2="790" y2="207" class="outline" />
+          <line x1="762" y1="223" x2="790" y2="223" class="outline" />
+        </g>
 
-      <g class="component" data-id="usb">
-        <rect x="690" y="200" width="72" height="30" rx="4" class="component-alt" />
-        <line x1="762" y1="207" x2="790" y2="207" class="outline" />
-        <line x1="762" y1="223" x2="790" y2="223" class="outline" />
-      </g>
+        <line x1="140" y1="190" x2="115" y2="95" class="label-line" />
+        <text x="45" y="88" class="label-text">BREATH PRESSURE SENSOR</text>
+        <text x="45" y="104" class="dim-text">CC2 / CC11 expression source</text>
 
-      <line x1="140" y1="190" x2="115" y2="95" class="label-line" />
-      <text x="45" y="88" class="label-text">BREATH PRESSURE SENSOR</text>
-      <text x="45" y="104" class="dim-text">CC2 / CC11 expression source</text>
+        <line x1="364" y1="193" x2="350" y2="82" class="label-line" />
+        <text x="300" y="70" class="label-text">CAPACITIVE KEY ARRAY</text>
+        <text x="300" y="86" class="dim-text">6-hole flute fingering map</text>
 
-      <line x1="364" y1="193" x2="350" y2="82" class="label-line" />
-      <text x="300" y="70" class="label-text">CAPACITIVE KEY ARRAY</text>
-      <text x="300" y="86" class="dim-text">6-hole flute fingering map</text>
+        <line x1="430" y1="275" x2="510" y2="330" class="label-line" />
+        <text x="520" y="335" class="label-text">THUMB CONTROL STRIP</text>
+        <text x="520" y="351" class="dim-text">octave / bend / preset select</text>
 
-      <line x1="430" y1="275" x2="510" y2="330" class="label-line" />
-      <text x="520" y="335" class="label-text">THUMB CONTROL STRIP</text>
-      <text x="520" y="351" class="dim-text">octave / bend / preset select</text>
+        <line x1="635" y1="182" x2="642" y2="92" class="label-line" />
+        <text x="575" y="80" class="label-text">IMU / TILT SENSOR</text>
+        <text x="575" y="96" class="dim-text">mod wheel / vibrato / filter</text>
 
-      <line x1="635" y1="182" x2="642" y2="92" class="label-line" />
-      <text x="575" y="80" class="label-text">IMU / TILT SENSOR</text>
-      <text x="575" y="96" class="dim-text">mod wheel / vibrato / filter</text>
+        <line x1="220" y1="158" x2="218" y2="112" class="label-line" />
+        <text x="165" y="102" class="label-text">MCU BAY</text>
+        <text x="165" y="118" class="dim-text">USB MIDI / sensor fusion</text>
 
-      <line x1="220" y1="158" x2="218" y2="112" class="label-line" />
-      <text x="165" y="102" class="label-text">TEENSY 4.1 MCU</text>
-      <text x="165" y="118" class="dim-text">USB MIDI / sensor fusion</text>
+        <line x1="720" y1="230" x2="702" y2="312" class="label-line" />
+        <text x="600" y="327" class="label-text">USB-C MIDI OUT</text>
+        <text x="600" y="343" class="dim-text">wired live-performance mode</text>
+      </svg>
 
-      <line x1="720" y1="230" x2="702" y2="312" class="label-line" />
-      <text x="600" y="327" class="label-text">USB-C MIDI OUT</text>
-      <text x="600" y="343" class="dim-text">wired live-performance mode</text>
-    </svg>
+      <div class="legend">
+        <span class="badge">Click parts to select options</span>
+        <span class="badge">Target latency: 6–15 ms</span>
+      </div>
+    </section>
 
-    <div class="legend">
-      <span class="badge">Hover/click parts</span>
-      <span class="badge">Target total latency: 6–15 ms</span>
+    <section class="view" id="frontView">
+      <div class="title">Front View</div>
+      <div class="subtitle">Player-facing profile / embouchure / touch holes</div>
+
+      <svg viewBox="0 0 800 430" preserveAspectRatio="xMidYMid meet">
+        <path d="M105 195 C220 160, 590 160, 700 195 C725 203, 725 227, 700 235 C590 270, 220 270, 105 235 C75 226, 75 204, 105 195 Z" class="outline" />
+
+        <g class="component" data-id="mouthpiece">
+          <ellipse cx="90" cy="215" rx="55" ry="42" class="component-alt" />
+          <ellipse cx="92" cy="215" rx="26" ry="13" class="soft" />
+        </g>
+
+        <g class="component" data-id="breath">
+          <rect x="130" y="190" width="70" height="50" rx="10" class="component-body" />
+          <text x="146" y="220" class="dim-text">PSI</text>
+        </g>
+
+        <g class="component" data-id="keys">
+          <circle cx="285" cy="215" r="24" class="component-body" />
+          <circle cx="355" cy="215" r="24" class="component-body" />
+          <circle cx="425" cy="215" r="24" class="component-body" />
+          <circle cx="495" cy="215" r="24" class="component-body" />
+          <circle cx="565" cy="215" r="24" class="component-body" />
+        </g>
+
+        <g class="component" data-id="display">
+          <rect x="615" y="177" width="72" height="38" rx="5" class="component-alt" />
+          <text x="628" y="201" class="dim-text">OLED</text>
+        </g>
+
+        <g class="component" data-id="battery">
+          <rect x="615" y="225" width="72" height="26" rx="5" class="component-body" />
+          <text x="630" y="243" class="dim-text">BAT</text>
+        </g>
+
+        <line x1="90" y1="170" x2="90" y2="90" class="label-line" />
+        <text x="28" y="80" class="label-text">FLUTE-STYLE MOUTHPIECE</text>
+        <text x="28" y="96" class="dim-text">pressure chamber + spit drain path</text>
+
+        <line x1="425" y1="190" x2="425" y2="94" class="label-line" />
+        <text x="360" y="82" class="label-text">TOUCH HOLE ZONE</text>
+        <text x="360" y="98" class="dim-text">note select, no pitch detection delay</text>
+
+        <line x1="650" y1="177" x2="696" y2="112" class="label-line" />
+        <text x="605" y="92" class="label-text">OLED STATUS</text>
+        <text x="605" y="108" class="dim-text">preset / battery / MIDI channel</text>
+
+        <line x1="650" y1="251" x2="695" y2="310" class="label-line" />
+        <text x="570" y="326" class="label-text">OPTIONAL BATTERY</text>
+        <text x="570" y="342" class="dim-text">wired USB can power prototype</text>
+      </svg>
+    </section>
+
+    <section class="view" id="sideView">
+      <div class="title">Side View</div>
+      <div class="subtitle">Internal stack / breath channel / electronics bay</div>
+
+      <svg viewBox="0 0 800 430" preserveAspectRatio="xMidYMid meet">
+        <path d="M80 220 C170 172, 625 172, 720 220 C620 268, 170 268, 80 220 Z" class="outline" />
+        <line x1="100" y1="220" x2="710" y2="220" class="soft" />
+
+        <g class="component" data-id="breath">
+          <path d="M110 205 L205 205 L205 235 L110 235 Z" class="component-body" />
+          <path d="M60 220 C78 210, 93 207, 110 205 L110 235 C93 233, 78 230, 60 220 Z" class="component-alt" />
+        </g>
+
+        <g class="component" data-id="mcu">
+          <rect x="265" y="238" width="132" height="42" rx="5" class="component-alt" />
+          <circle cx="285" cy="259" r="4" class="soft" />
+          <circle cx="305" cy="259" r="4" class="soft" />
+          <circle cx="325" cy="259" r="4" class="soft" />
+          <circle cx="345" cy="259" r="4" class="soft" />
+        </g>
+
+        <g class="component" data-id="wiring">
+          <path d="M205 220 C250 190, 315 190, 360 220 C405 250, 465 250, 520 220 C570 195, 620 195, 670 220" class="component-body" />
+        </g>
+
+        <g class="component" data-id="keys">
+          <rect x="270" y="168" width="330" height="34" rx="17" class="component-body" />
+          <circle cx="305" cy="185" r="9" class="component-alt" />
+          <circle cx="365" cy="185" r="9" class="component-alt" />
+          <circle cx="425" cy="185" r="9" class="component-alt" />
+          <circle cx="485" cy="185" r="9" class="component-alt" />
+          <circle cx="545" cy="185" r="9" class="component-alt" />
+        </g>
+
+        <g class="component" data-id="usb">
+          <rect x="700" y="205" width="60" height="30" rx="4" class="component-alt" />
+        </g>
+
+        <line x1="160" y1="205" x2="160" y2="94" class="label-line" />
+        <text x="95" y="82" class="label-text">BREATH CHANNEL</text>
+        <text x="95" y="98" class="dim-text">sealed tube to differential sensor</text>
+
+        <line x1="330" y1="238" x2="330" y2="330" class="label-line" />
+        <text x="260" y="348" class="label-text">MCU BAY</text>
+        <text x="260" y="364" class="dim-text">Teensy / RP2040 / STM32 board</text>
+
+        <line x1="470" y1="168" x2="470" y2="92" class="label-line" />
+        <text x="410" y="80" class="label-text">KEY SENSOR RAIL</text>
+        <text x="410" y="96" class="dim-text">capacitive, optical, or hall sensors</text>
+
+        <line x1="710" y1="205" x2="710" y2="115" class="label-line" />
+        <text x="640" y="98" class="label-text">USB-C / DIN MIDI</text>
+        <text x="640" y="114" class="dim-text">prefer wired for stage reliability</text>
+      </svg>
+    </section>
+
+    <section class="view" id="view3d">
+      <div class="title">3D View</div>
+      <div class="subtitle">Touch / drag / wheel / pinch interactive mockup</div>
+      <div id="threeView"></div>
+
+      <button class="build-button" id="openBuildModal">Build Options + Parts List</button>
+
+      <div class="stats-panel" id="statsPanel">
+        <h2>Cyber Flute MIDI Controller</h2>
+        <p><strong>Status:</strong> interactive concept + cost calculator</p>
+        <p><strong>Target latency:</strong> 6–15 ms total system</p>
+        <p><strong>Core idea:</strong> fingering selects notes, breath controls expression.</p>
+        <p><strong>Tip:</strong> click blueprint parts to choose hardware options.</p>
+      </div>
+
+      <div class="cost-panel" id="costPanel">
+        <h2>Build Calculator</h2>
+        <div class="cost-total"><span>Estimated Cost</span><strong id="totalCost">$0</strong></div>
+        <div class="score-row"><span>Latency Confidence</span><div class="score-bar"><i id="latencyBar"></i></div><strong id="latencyScore">0%</strong></div>
+        <div class="score-row"><span>Expression</span><div class="score-bar"><i id="expressionBar"></i></div><strong id="expressionScore">0%</strong></div>
+        <div class="score-row"><span>Reliability</span><div class="score-bar"><i id="reliabilityBar"></i></div><strong id="reliabilityScore">0%</strong></div>
+        <div class="score-row"><span>Difficulty</span><div class="score-bar difficulty"><i id="difficultyBar"></i></div><strong id="difficultyScore">0%</strong></div>
+        <p id="buildGrade">Select parts to estimate build quality.</p>
+      </div>
+
+      <div class="corner-note">Drag to orbit / pinch or wheel to zoom / double-click to reset</div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="buildModal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="buildModalTitle">
+      <button class="modal-close" id="closeBuildModal" aria-label="Close build details">×</button>
+      <h2 id="buildModalTitle">Cyber Flute Build Options</h2>
+      <p class="modal-lead">Prototype goal: a flute-shaped USB MIDI wind controller with low latency for live VST performance. The lowest-latency approach is sensor-based fingering + breath pressure + wired USB MIDI.</p>
+
+      <h3>Recommended Build Paths</h3>
+      <div class="option-grid">
+        <article class="option-card recommended">
+          <div class="option-kicker">Best First Prototype</div>
+          <h4>Option A: Teensy + MPR121 + I2C Pressure Sensor</h4>
+          <p>Fastest path to a working USB MIDI flute controller.</p>
+          <div class="spec-row"><span>Difficulty</span><strong>Medium</strong></div>
+          <div class="spec-row"><span>Latency potential</span><strong>Excellent</strong></div>
+          <div class="spec-row"><span>Cost</span><strong>Moderate</strong></div>
+          <h5>Pros</h5><ul><li>Very realistic to build quickly</li><li>Class-compliant USB MIDI</li><li>No audio pitch-detection latency</li><li>Great demo/portfolio version</li></ul>
+          <h5>Cons</h5><ul><li>Pressure response may need tuning</li><li>Capacitive touch needs grounding and threshold work</li></ul>
+        </article>
+        <article class="option-card">
+          <div class="option-kicker">Best Performance Feel</div>
+          <h4>Option B: Teensy + Hall Keys + Low-Pressure Differential Sensor</h4>
+          <p>Better for a serious playable instrument. More reliable and expressive, but harder mechanically.</p>
+          <h5>Pros</h5><ul><li>Better stage stability</li><li>Better physical key feedback</li><li>Better breath nuance</li></ul>
+          <h5>Cons</h5><ul><li>More mechanical design</li><li>More calibration</li><li>Harder enclosure build</li></ul>
+        </article>
+        <article class="option-card">
+          <div class="option-kicker">Cheapest Experiment</div>
+          <h4>Option C: RP2040/Pico + Capacitive Pads + Analog Sensor</h4>
+          <p>Great learning build, but not the cleanest path for a polished live controller.</p>
+          <h5>Pros</h5><ul><li>Cheap</li><li>Good for testing maps</li><li>Easy to replace parts</li></ul>
+          <h5>Cons</h5><ul><li>More USB MIDI firmware decisions</li><li>Analog noise can be annoying</li></ul>
+        </article>
+        <article class="option-card">
+          <div class="option-kicker">Wireless Concept</div>
+          <h4>Option D: ESP32-S3 + BLE MIDI + Battery</h4>
+          <p>Cool later version, but wired USB is better for first live latency testing.</p>
+          <h5>Pros</h5><ul><li>Wireless showpiece</li><li>Battery-powered concept</li><li>Can host Wi-Fi configuration UI</li></ul>
+          <h5>Cons</h5><ul><li>Latency/jitter risk</li><li>More debugging</li><li>Platform support varies</li></ul>
+        </article>
+      </div>
+
+      <h3>Recommended Roadmap</h3>
+      <ol>
+        <li><strong>Prototype 1:</strong> Teensy 4.1 + MPR121 + simple pressure sensor + USB MIDI.</li>
+        <li><strong>Prototype 2:</strong> Add OLED, calibration menu, and DAW preset mappings.</li>
+        <li><strong>Prototype 3:</strong> Upgrade to a low-pressure differential breath sensor.</li>
+        <li><strong>Prototype 4:</strong> Add lip/bite sensor and optional IMU.</li>
+        <li><strong>Prototype 5:</strong> Build a clean enclosure and test live with an audio interface.</li>
+      </ol>
+
+      <h3>Firmware Behavior</h3>
+      <pre><code>read keys
+read breath
+read optional tilt/lip controls
+
+note = fingeringMap(keys)
+breathCC = pressureToMidiCC(breath)
+
+if breath rises above noteOnThreshold:
+    send Note On(note, breathVelocity)
+
+if note is active:
+    send CC2 Breath
+    send CC11 Expression
+    send optional pitch bend / mod wheel
+
+if fingering changes while breath is active:
+    legato-swap note or re-articulate
+
+if breath falls below noteOffThreshold:
+    send Note Off(activeNote)</code></pre>
     </div>
-  </section>
+  </div>
 
-  <!-- FRONT VIEW -->
-  <section class="view" id="frontView">
-    <div class="title">Front View</div>
-    <div class="subtitle">Player-facing profile / embouchure / touch holes</div>
-
-    <svg viewBox="0 0 800 430" preserveAspectRatio="xMidYMid meet">
-      <path d="M105 195 C220 160, 590 160, 700 195 C725 203, 725 227, 700 235 C590 270, 220 270, 105 235 C75 226, 75 204, 105 195 Z" class="outline" />
-
-      <g class="component" data-id="mouthpiece">
-        <ellipse cx="90" cy="215" rx="55" ry="42" class="component-alt" />
-        <ellipse cx="92" cy="215" rx="26" ry="13" class="soft" />
-      </g>
-
-      <g class="component" data-id="breath">
-        <rect x="130" y="190" width="70" height="50" rx="10" class="component-body" />
-        <text x="146" y="220" class="dim-text">PSI</text>
-      </g>
-
-      <g class="component" data-id="keys">
-        <circle cx="285" cy="215" r="24" class="component-body" />
-        <circle cx="355" cy="215" r="24" class="component-body" />
-        <circle cx="425" cy="215" r="24" class="component-body" />
-        <circle cx="495" cy="215" r="24" class="component-body" />
-        <circle cx="565" cy="215" r="24" class="component-body" />
-      </g>
-
-      <g class="component" data-id="display">
-        <rect x="615" y="177" width="72" height="38" rx="5" class="component-alt" />
-        <text x="628" y="201" class="dim-text">OLED</text>
-      </g>
-
-      <g class="component" data-id="battery">
-        <rect x="615" y="225" width="72" height="26" rx="5" class="component-body" />
-        <text x="630" y="243" class="dim-text">BAT</text>
-      </g>
-
-      <line x1="90" y1="170" x2="90" y2="90" class="label-line" />
-      <text x="28" y="80" class="label-text">FLUTE-STYLE MOUTHPIECE</text>
-      <text x="28" y="96" class="dim-text">pressure chamber + spit drain path</text>
-
-      <line x1="425" y1="190" x2="425" y2="94" class="label-line" />
-      <text x="360" y="82" class="label-text">TOUCH HOLE ZONE</text>
-      <text x="360" y="98" class="dim-text">note select, no pitch detection delay</text>
-
-      <line x1="650" y1="177" x2="696" y2="112" class="label-line" />
-      <text x="605" y="92" class="label-text">OLED STATUS</text>
-      <text x="605" y="108" class="dim-text">preset / battery / MIDI channel</text>
-
-      <line x1="650" y1="251" x2="695" y2="310" class="label-line" />
-      <text x="570" y="326" class="label-text">OPTIONAL BATTERY</text>
-      <text x="570" y="342" class="dim-text">wired USB can power prototype</text>
-    </svg>
-  </section>
-
-  <!-- SIDE VIEW -->
-  <section class="view" id="sideView">
-    <div class="title">Side View</div>
-    <div class="subtitle">Internal stack / breath channel / electronics bay</div>
-
-    <svg viewBox="0 0 800 430" preserveAspectRatio="xMidYMid meet">
-      <path d="M80 220 C170 172, 625 172, 720 220 C620 268, 170 268, 80 220 Z" class="outline" />
-      <line x1="100" y1="220" x2="710" y2="220" class="soft" />
-
-      <g class="component" data-id="breath">
-        <path d="M110 205 L205 205 L205 235 L110 235 Z" class="component-body" />
-        <path d="M60 220 C78 210, 93 207, 110 205 L110 235 C93 233, 78 230, 60 220 Z" class="component-alt" />
-      </g>
-
-      <g class="component" data-id="mcu">
-        <rect x="265" y="238" width="132" height="42" rx="5" class="component-alt" />
-        <circle cx="285" cy="259" r="4" class="soft" />
-        <circle cx="305" cy="259" r="4" class="soft" />
-        <circle cx="325" cy="259" r="4" class="soft" />
-        <circle cx="345" cy="259" r="4" class="soft" />
-      </g>
-
-      <g class="component" data-id="wiring">
-        <path d="M205 220 C250 190, 315 190, 360 220 C405 250, 465 250, 520 220 C570 195, 620 195, 670 220" class="component-body" />
-      </g>
-
-      <g class="component" data-id="keys">
-        <rect x="270" y="168" width="330" height="34" rx="17" class="component-body" />
-        <circle cx="305" cy="185" r="9" class="component-alt" />
-        <circle cx="365" cy="185" r="9" class="component-alt" />
-        <circle cx="425" cy="185" r="9" class="component-alt" />
-        <circle cx="485" cy="185" r="9" class="component-alt" />
-        <circle cx="545" cy="185" r="9" class="component-alt" />
-      </g>
-
-      <g class="component" data-id="usb">
-        <rect x="700" y="205" width="60" height="30" rx="4" class="component-alt" />
-      </g>
-
-      <line x1="160" y1="205" x2="160" y2="94" class="label-line" />
-      <text x="95" y="82" class="label-text">BREATH CHANNEL</text>
-      <text x="95" y="98" class="dim-text">sealed tube to differential sensor</text>
-
-      <line x1="330" y1="238" x2="330" y2="330" class="label-line" />
-      <text x="260" y="348" class="label-text">MCU BAY</text>
-      <text x="260" y="364" class="dim-text">Teensy / RP2040 / STM32 board</text>
-
-      <line x1="470" y1="168" x2="470" y2="92" class="label-line" />
-      <text x="410" y="80" class="label-text">KEY SENSOR RAIL</text>
-      <text x="410" y="96" class="dim-text">capacitive, optical, or hall sensors</text>
-
-      <line x1="710" y1="205" x2="710" y2="115" class="label-line" />
-      <text x="640" y="98" class="label-text">USB-C / DIN MIDI</text>
-      <text x="640" y="114" class="dim-text">prefer wired for stage reliability</text>
-    </svg>
-  </section>
-
-  <!-- 3D VIEW -->
-  <section class="view" id="view3d">
-    <div class="title">3D View</div>
-    <div class="subtitle">Touch / drag / wheel / pinch interactive mockup</div>
-
-    <div id="threeView"></div>
-
-    <div class="stats-panel" id="statsPanel">
-      <h2>Cyber Flute MIDI Controller</h2>
-      <p><strong>Status:</strong> conceptual live-performance prototype</p>
-      <p><strong>Target latency:</strong> 6–15 ms total system</p>
-      <p><strong>Core idea:</strong> fingering selects notes, breath controls expression.</p>
-      <p><strong>Tip:</strong> hover or tap labeled parts in any view.</p>
+  <div class="part-modal-backdrop" id="partModal" aria-hidden="true">
+    <div class="part-modal-card" role="dialog" aria-modal="true">
+      <button class="modal-close" id="closePartModal" aria-label="Close part selector">×</button>
+      <h2 id="partModalTitle">Select Component</h2>
+      <p id="partModalIntro">Choose an option for this component.</p>
+      <div id="partOptionList" class="part-option-list"></div>
     </div>
+  </div>
 
-    <div class="corner-note">Drag to orbit / pinch or wheel to zoom / double-click to reset</div>
-  </section>
-
-</div>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-
-<script>
-const componentStats = {
-  mouthpiece: {
-    title: "Flute-Style Mouthpiece",
-    type: "Air input / player interface",
-    latency: "0 ms direct physical input",
-    signal: "Breath pressure chamber",
-    notes: "Can be shaped like a flute embouchure but internally routed to a pressure sensor."
-  },
-  breath: {
-    title: "Breath Pressure Sensor",
-    type: "Differential pressure sensor",
-    latency: "< 1 ms sensor read target",
-    signal: "MIDI CC2 Breath / CC11 Expression",
-    notes: "This is the heart of the instrument. Breath starts notes and controls dynamics."
-  },
-  keys: {
-    title: "Capacitive Key Array",
-    type: "Touch pads or low-travel keys",
-    latency: "1–3 ms scan/debounce target",
-    signal: "Note selection / fingering map",
-    notes: "Avoids pitch-detection latency. The controller already knows the intended note."
-  },
-  thumb: {
-    title: "Thumb Control Strip",
-    type: "Touch strip / buttons",
-    latency: "< 2 ms",
-    signal: "Octave, pitch bend, preset select",
-    notes: "Useful for octave shifts, filter sweeps, or alternate fingerings."
-  },
-  imu: {
-    title: "IMU / Tilt Sensor",
-    type: "Gyro + accelerometer",
-    latency: "2–8 ms depending on filtering",
-    signal: "Mod wheel, vibrato, filter CC",
-    notes: "Adds expressive movement control without extra buttons."
-  },
-  mcu: {
-    title: "Main Microcontroller",
-    type: "Teensy 4.1 recommended",
-    latency: "Sub-ms processing possible",
-    signal: "USB MIDI device",
-    notes: "Reads sensors, maps fingering, smooths breath data, and sends MIDI."
-  },
-  usb: {
-    title: "USB-C MIDI Output",
-    type: "Class-compliant USB MIDI",
-    latency: "~1 ms practical target",
-    signal: "MIDI to DAW/VST",
-    notes: "Wired USB is better than wireless for reliable live performance."
-  },
-  display: {
-    title: "OLED Status Display",
-    type: "Small I2C/SPI display",
-    latency: "Not performance critical",
-    signal: "Preset/battery/channel display",
-    notes: "Good for stage use but should not slow the MIDI loop."
-  },
-  battery: {
-    title: "Battery Module",
-    type: "LiPo or USB power bank",
-    latency: "No direct latency",
-    signal: "Portable power",
-    notes: "For prototype, USB power is easier and safer."
-  },
-  wiring: {
-    title: "Internal Wiring Harness",
-    type: "Sensor bus / power / MIDI",
-    latency: "Minimal if cleanly routed",
-    signal: "I2C/SPI/analog/GPIO",
-    notes: "Keep analog breath sensor lines short and shielded if possible."
-  }
-};
-
-const statsPanel = document.getElementById("statsPanel");
-
-function showStats(id) {
-  const data = componentStats[id];
-  if (!data) return;
-
-  statsPanel.innerHTML = `
-    <h2>${data.title}</h2>
-    <p><strong>Type:</strong> ${data.type}</p>
-    <p><strong>Latency:</strong> ${data.latency}</p>
-    <p><strong>Signal:</strong> ${data.signal}</p>
-    <p><strong>Design note:</strong> ${data.notes}</p>
-  `;
-}
-
-document.querySelectorAll(".component").forEach(el => {
-  el.addEventListener("mouseenter", () => showStats(el.dataset.id));
-  el.addEventListener("click", () => showStats(el.dataset.id));
-  el.addEventListener("touchstart", () => showStats(el.dataset.id), { passive: true });
-});
-
-// THREE.JS 3D VIEW
-const container = document.getElementById("threeView");
-const scene = new THREE.Scene();
-
-const camera = new THREE.PerspectiveCamera(
-  42,
-  1,
-  0.1,
-  1000
-);
-
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-container.appendChild(renderer.domElement);
-
-const light1 = new THREE.DirectionalLight(0xffffff, 1.1);
-light1.position.set(4, 5, 6);
-scene.add(light1);
-
-const light2 = new THREE.AmbientLight(0x7fd6ff, 0.75);
-scene.add(light2);
-
-const group = new THREE.Group();
-scene.add(group);
-
-const bodyMat = new THREE.MeshStandardMaterial({
-  color: 0x8fd6ff,
-  metalness: 0.25,
-  roughness: 0.32,
-  transparent: true,
-  opacity: 0.72
-});
-
-const accentMat = new THREE.MeshStandardMaterial({
-  color: 0x7fffd4,
-  metalness: 0.15,
-  roughness: 0.25
-});
-
-const warnMat = new THREE.MeshStandardMaterial({
-  color: 0xffd166,
-  metalness: 0.1,
-  roughness: 0.35
-});
-
-const darkLineMat = new THREE.LineBasicMaterial({
-  color: 0x8fd6ff,
-  transparent: true,
-  opacity: 0.45
-});
-
-// flute body
-const bodyGeo = new THREE.CylinderGeometry(0.34, 0.34, 5.8, 48);
-const body = new THREE.Mesh(bodyGeo, bodyMat);
-body.rotation.z = Math.PI / 2;
-group.add(body);
-
-// body outline wire
-const wire = new THREE.LineSegments(
-  new THREE.WireframeGeometry(bodyGeo),
-  darkLineMat
-);
-wire.rotation.z = Math.PI / 2;
-group.add(wire);
-
-// mouthpiece
-const mouthGeo = new THREE.CylinderGeometry(0.44, 0.28, 0.85, 48);
-const mouth = new THREE.Mesh(mouthGeo, warnMat);
-mouth.rotation.z = Math.PI / 2;
-mouth.position.x = -3.25;
-group.add(mouth);
-
-// USB end
-const usbGeo = new THREE.BoxGeometry(0.62, 0.32, 0.48);
-const usb = new THREE.Mesh(usbGeo, warnMat);
-usb.position.x = 3.22;
-group.add(usb);
-
-// keys
-for (let i = 0; i < 6; i++) {
-  const keyGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.08, 32);
-  const key = new THREE.Mesh(keyGeo, accentMat);
-  key.rotation.x = Math.PI / 2;
-  key.position.set(-1.75 + i * 0.58, 0.38, 0);
-  group.add(key);
-}
-
-// breath sensor box
-const breathGeo = new THREE.BoxGeometry(0.62, 0.38, 0.42);
-const breathBox = new THREE.Mesh(breathGeo, accentMat);
-breathBox.position.set(-2.45, -0.45, 0);
-group.add(breathBox);
-
-// MCU bay
-const mcuGeo = new THREE.BoxGeometry(1.05, 0.28, 0.52);
-const mcuBox = new THREE.Mesh(mcuGeo, warnMat);
-mcuBox.position.set(-0.75, -0.52, 0);
-group.add(mcuBox);
-
-// OLED
-const oledGeo = new THREE.BoxGeometry(0.65, 0.08, 0.32);
-const oled = new THREE.Mesh(oledGeo, warnMat);
-oled.position.set(2.05, 0.38, 0);
-group.add(oled);
-
-// thumb rail
-const thumbRailGeo = new THREE.BoxGeometry(1.1, 0.12, 0.24);
-const thumbRail = new THREE.Mesh(thumbRailGeo, accentMat);
-thumbRail.position.set(0.45, -0.5, 0);
-group.add(thumbRail);
-
-// blueprint style rings
-for (let i = 0; i < 5; i++) {
-  const ringGeo = new THREE.RingGeometry(0.55 + i * 0.32, 0.552 + i * 0.32, 72);
-  const ring = new THREE.LineLoop(ringGeo, darkLineMat);
-  ring.position.z = -1.15;
-  ring.rotation.x = Math.PI / 2;
-  group.add(ring);
-}
-
-// Start angled but centered
-group.rotation.x = -0.18;
-group.rotation.y = -0.55;
-
-// Touch/mouse orbit controls
-let dragging = false;
-let pointerId = null;
-let prevX = 0;
-let prevY = 0;
-let autoRotate = true;
-
-function startDrag(x, y, id = null) {
-  dragging = true;
-  pointerId = id;
-  prevX = x;
-  prevY = y;
-  autoRotate = false;
-}
-
-function moveDrag(x, y) {
-  if (!dragging) return;
-
-  const dx = x - prevX;
-  const dy = y - prevY;
-
-  group.rotation.y += dx * 0.01;
-  group.rotation.x += dy * 0.01;
-
-  group.rotation.x = Math.max(-1.1, Math.min(1.1, group.rotation.x));
-
-  prevX = x;
-  prevY = y;
-}
-
-function endDrag() {
-  dragging = false;
-  pointerId = null;
-
-  setTimeout(() => {
-    autoRotate = true;
-  }, 1800);
-}
-
-// Pointer events work for mouse, pen, and touch
-container.addEventListener("pointerdown", e => {
-  container.setPointerCapture(e.pointerId);
-  startDrag(e.clientX, e.clientY, e.pointerId);
-});
-
-container.addEventListener("pointermove", e => {
-  if (pointerId !== null && e.pointerId !== pointerId) return;
-  moveDrag(e.clientX, e.clientY);
-});
-
-container.addEventListener("pointerup", endDrag);
-container.addEventListener("pointercancel", endDrag);
-container.addEventListener("pointerleave", () => {
-  if (dragging) endDrag();
-});
-
-// Double tap / double click resets view
-container.addEventListener("dblclick", () => {
-  group.rotation.x = -0.18;
-  group.rotation.y = -0.55;
-  autoRotate = true;
-});
-
-// Pinch zoom support
-let lastTouchDistance = null;
-
-container.addEventListener("touchmove", e => {
-  if (e.touches.length === 2) {
-    e.preventDefault();
-
-    const dx = e.touches[0].clientX - e.touches[1].clientX;
-    const dy = e.touches[0].clientY - e.touches[1].clientY;
-    const dist = Math.sqrt(dx * dx + dy * dy);
-
-    if (lastTouchDistance !== null) {
-      const delta = dist - lastTouchDistance;
-      camera.position.z -= delta * 0.01;
-      camera.position.z = Math.max(5.2, Math.min(10.5, camera.position.z));
-    }
-
-    lastTouchDistance = dist;
-  }
-}, { passive: false });
-
-container.addEventListener("touchend", () => {
-  lastTouchDistance = null;
-});
-
-// Wheel zoom for desktop
-container.addEventListener("wheel", e => {
-  e.preventDefault();
-  camera.position.z += e.deltaY * 0.005;
-  camera.position.z = Math.max(5.2, Math.min(10.5, camera.position.z));
-}, { passive: false });
-
-// Keeps the 3D object centered in the available visual area.
-// On desktop, offset slightly left so the stats panel does not cover it.
-function updateCameraAndRenderer() {
-  const width = container.clientWidth;
-  const height = container.clientHeight;
-
-  if (width === 0 || height === 0) return;
-
-  renderer.setSize(width, height, false);
-
-  camera.aspect = width / height;
-  camera.updateProjectionMatrix();
-
-  const isSingleColumn = window.innerWidth <= 1100;
-  const isPhone = window.innerWidth <= 600;
-
-  camera.position.z = isPhone ? 8.4 : 7.2;
-
-  // Desktop gets a tiny left offset because the stats panel sits on the right.
-  // Mobile recenters because the panel moves to the bottom.
-  camera.position.x = isSingleColumn ? 0 : -0.45;
-  camera.position.y = isPhone ? 0.18 : 0.05;
-
-  camera.lookAt(0, 0, 0);
-}
-
-const resizeObserver = new ResizeObserver(updateCameraAndRenderer);
-resizeObserver.observe(container);
-window.addEventListener("resize", updateCameraAndRenderer);
-
-updateCameraAndRenderer();
-
-function animate() {
-  requestAnimationFrame(animate);
-
-  if (autoRotate && !dragging) {
-    group.rotation.y += 0.003;
-  }
-
-  renderer.render(scene, camera);
-}
-
-animate();
-</script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
